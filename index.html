@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="PatronSearch"/>
+<meta name="theme-color" content="#1a1a1a"/>
+<title>PatronSearch</title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f5;
+    --bg3: #ebebeb;
+    --text: #111111;
+    --text2: #666666;
+    --text3: #999999;
+    --border: rgba(0,0,0,0.1);
+    --accent: #1a1a1a;
+    --accent-text: #ffffff;
+    --green-bg: #eaf3de;
+    --green-text: #3b6d11;
+    --amber-bg: #faeeda;
+    --amber-text: #854f0b;
+    --blue-bg: #e6f1fb;
+    --blue-text: #185fa5;
+    --purple-bg: #eeedfe;
+    --purple-text: #3c3489;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111111;
+      --bg2: #1e1e1e;
+      --bg3: #2a2a2a;
+      --text: #f0f0f0;
+      --text2: #aaaaaa;
+      --text3: #666666;
+      --border: rgba(255,255,255,0.1);
+      --accent: #f0f0f0;
+      --accent-text: #111111;
+      --green-bg: #173404;
+      --green-text: #97c459;
+      --amber-bg: #412402;
+      --amber-text: #ef9f27;
+      --blue-bg: #042c53;
+      --blue-text: #85b7eb;
+      --purple-bg: #26215c;
+      --purple-text: #afa9ec;
+    }
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+
+  /* HEADER */
+  #header {
+    background: var(--accent);
+    color: var(--accent-text);
+    padding: calc(var(--safe-top) + 12px) 16px 14px;
+    flex-shrink: 0;
+  }
+  #header h1 { font-size: 20px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  #search-wrap { position: relative; }
+  #search-input {
+    width: 100%; background: rgba(255,255,255,0.15);
+    border: 0.5px solid rgba(255,255,255,0.25);
+    border-radius: 12px; padding: 9px 40px 9px 38px;
+    color: var(--accent-text); font-size: 15px; outline: none;
+    -webkit-appearance: none;
+  }
+  #search-input::placeholder { color: rgba(255,255,255,0.5); }
+  .s-icon { position: absolute; top: 50%; transform: translateY(-50%); font-size: 17px; color: rgba(255,255,255,0.6); }
+  .s-icon-left { left: 12px; }
+  .s-icon-right { right: 12px; cursor: pointer; }
+
+  /* FILTERS */
+  #filters {
+    display: flex; gap: 6px; padding: 10px 12px 6px;
+    overflow-x: auto; flex-shrink: 0;
+    scrollbar-width: none; background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+  }
+  #filters::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 5px 12px; border-radius: 99px; font-size: 12px; white-space: nowrap;
+    border: 0.5px solid var(--border); color: var(--text2); background: var(--bg);
+    cursor: pointer; -webkit-tap-highlight-color: transparent; transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .chip.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+  /* RESULTS */
+  #results-header {
+    padding: 10px 14px 4px; font-size: 11px; font-weight: 500;
+    color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em;
+    background: var(--bg); flex-shrink: 0;
+  }
+  #results {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: var(--bg);
+  }
+  .result-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-bottom: 0.5px solid var(--border);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s; text-decoration: none; color: inherit;
+  }
+  .result-card:active { background: var(--bg2); }
+  .thumb {
+    width: 50px; height: 50px; border-radius: 10px;
+    background: var(--bg2); border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 22px;
+  }
+  .card-info { flex: 1; min-width: 0; }
+  .card-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge {
+    font-size: 10px; font-weight: 500; padding: 3px 8px;
+    border-radius: 99px; white-space: nowrap; flex-shrink: 0;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-text); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple-text); }
+
+  /* EMPTY STATE */
+  #empty { display: none; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 2rem; text-align: center; flex: 1; }
+  #empty svg { opacity: 0.2; margin-bottom: 16px; }
+  #empty p { color: var(--text2); font-size: 15px; }
+
+  /* TAB BAR */
+  #tabbar {
+    display: flex; background: var(--bg); border-top: 0.5px solid var(--border);
+    padding-bottom: var(--safe-bottom); flex-shrink: 0;
+  }
+  .tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 3px; padding: 8px 0; font-size: 10px; color: var(--text3);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .tab.active { color: var(--accent); }
+  .tab svg { width: 22px; height: 22px; }
+
+  /* PANEL FAVORIS / TELECHARGEMENTS */
+  #panel-favoris, #panel-profil { display: none; flex: 1; overflow-y: auto; padding: 20px 14px; }
+  .panel-title { font-size: 18px; font-weight: 500; color: var(--text); margin-bottom: 16px; }
+  .empty-panel { color: var(--text2); font-size: 14px; text-align: center; padding: 3rem 0; }
+
+  /* TOAST */
+  #toast {
+    position: absolute; bottom: calc(var(--safe-bottom) + 70px); left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--accent); color: var(--accent-text); padding: 8px 18px;
+    border-radius: 99px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: all 0.25s; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* INSTALL BANNER */
+  #install-banner {
+    background: var(--blue-bg); border-bottom: 0.5px solid var(--border);
+    padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  #install-banner p { font-size: 12px; color: var(--blue-text); flex: 1; line-height: 1.4; }
+  #install-banner button { font-size: 11px; padding: 5px 12px; border-radius: 99px; border: 0.5px solid var(--blue-text); background: none; color: var(--blue-text); cursor: pointer; white-space: nowrap; }
+  #install-banner .close-btn { background: none; border: none; font-size: 18px; color: var(--blue-text); cursor: pointer; padding: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.12 8.12L12 12M12 12l5.88 5.88M3.5 5l2.5 2.5M18.5 18.5l2 2M5 8.5v-4H9M15 15h4v4"/></svg>
+      PatronSearch
+    </h1>
+    <div id="search-wrap">
+      <svg class="s-icon s-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="search-input" type="search" placeholder="Robe, veste, pantalon..." autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <svg class="s-icon s-icon-right" id="clear-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+    </div>
+  </div>
+
+  <div id="install-banner" style="display:none">
+    <p>Installer PatronSearch sur votre iPhone : touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong></p>
+    <button onclick="document.getElementById('install-banner').style.display='none'">OK</button>
+  </div>
+
+  <div id="filters">
+    <span class="chip active" data-filter="tout">Tout</span>
+    <span class="chip" data-filter="gratuit">Gratuit</span>
+    <span class="chip" data-filter="pdf">PDF</span>
+    <span class="chip" data-filter="robe">Robe</span>
+    <span class="chip" data-filter="pantalon">Pantalon</span>
+    <span class="chip" data-filter="veste">Veste</span>
+    <span class="chip" data-filter="haut">Haut</span>
+    <span class="chip" data-filter="enfant">Enfant</span>
+    <span class="chip" data-filter="homme">Homme</span>
+    <span class="chip" data-filter="japonais">🇯🇵 Japonais</span>
+    <span class="chip" data-filter="kimono">Kimono</span>
+  </div>
+
+  <div id="results-header">24 patrons trouvés</div>
+
+  <div id="main-content" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+    <div id="results"></div>
+    <div id="empty">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <p>Aucun patron trouvé<br/>Essayez d'autres mots-clés</p>
+    </div>
+  </div>
+
+  <div id="panel-favoris">
+    <p class="panel-title">Mes favoris</p>
+    <div id="fav-list"></div>
+  </div>
+  <div id="panel-profil">
+    <p class="panel-title">Mon profil</p>
+    <div style="background:var(--bg2); border-radius:12px; padding:16px; margin-bottom:12px;">
+      <p style="font-size:13px; color:var(--text2); margin-bottom:8px;">Mes mensurations</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div><p style="font-size:11px;color:var(--text3);">Tour de poitrine</p><p style="font-size:16px;font-weight:500;">—</p></div>
+        <div><p style="font-size:11px;color:var(--text3);">Tour de taille</p><p style="font-size:16px;font-weight:500;">—</p></div>
+        <div><p style="font-size:11px;color:var(--text3);">Tour de hanches</p><p style="font-size:16px;font-weight:500;">—</p></div>
+        <div><p style="font-size:11px;color:var(--text3);">Hauteur totale</p><p style="font-size:16px;font-weight:500;">—</p></div>
+      </div>
+    </div>
+    <div style="background:var(--bg2); border-radius:12px; padding:16px;">
+      <p style="font-size:13px; color:var(--text2); margin-bottom:4px;">Sources activées</p>
+      <p style="font-size:12px; color:var(--text3);">Mondial Tissu · Burda Style · Deer & Doe · La Maison Victor · Couture et Cie · Makerist · Tissus.net · NHK Japan · Atsushi Nakashima · So-Sew · Patterned · Japanisches Schnittmuster · Cosplay.com</p>
+    </div>
+  </div>
+
+  <div id="tabbar">
+    <div class="tab active" data-tab="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Recherche
+    </div>
+    <div class="tab" data-tab="favoris">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      Favoris
+    </div>
+    <div class="tab" data-tab="profil">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profil
+    </div>
+  </div>
+</div>
+
+<div id="toast">Ajouté aux favoris</div>
+
+<script>
+const PATRONS = [
+  { id:1, titre:"Robe portefeuille bohème", source:"Mondial Tissu", tailles:"T36–48", categorie:"robe", tags:["robe","femme"], prix:"gratuit", url:"https://www.mondtissu.com/blog/patrons-gratuits", emoji:"👗" },
+  { id:2, titre:"Veste structurée tailleur", source:"Burda Style", tailles:"T36–44", categorie:"veste", tags:["veste","femme"], prix:"payant", url:"https://www.burdastyle.fr", emoji:"🧥" },
+  { id:3, titre:"Pantalon large fluide", source:"Deer & Doe", tailles:"T34–46", categorie:"pantalon", tags:["pantalon","femme","pdf"], prix:"pdf", url:"https://www.deer-and-doe.fr/fr/patrons-de-couture", emoji:"👖" },
+  { id:4, titre:"Blouse smockée enfant 2–10 ans", source:"La Maison Victor", tailles:"2–10 ans", categorie:"haut", tags:["haut","enfant"], prix:"gratuit", url:"https://www.maisonvictor.com", emoji:"👕" },
+  { id:5, titre:"Chemise homme casual", source:"Burda Style", tailles:"T44–56", categorie:"haut", tags:["haut","homme","pdf"], prix:"pdf", url:"https://www.burdastyle.fr", emoji:"👔" },
+  { id:6, titre:"Jupe trapèze taille haute", source:"Couture et Cie", tailles:"T36–46", categorie:"robe", tags:["robe","femme"], prix:"gratuit", url:"https://www.coutureetcie.com", emoji:"👗" },
+  { id:7, titre:"Manteau drap de laine", source:"Makerist", tailles:"T38–52", categorie:"veste", tags:["veste","femme"], prix:"payant", url:"https://www.makerist.fr", emoji:"🧥" },
+  { id:8, titre:"Salopette enfant 3–12 ans", source:"Mondial Tissu", tailles:"3–12 ans", categorie:"pantalon", tags:["pantalon","enfant"], prix:"gratuit", url:"https://www.mondtissu.com", emoji:"👖" },
+  { id:9, titre:"Top brassière sport", source:"Tissus.net", tailles:"XS–XL", categorie:"haut", tags:["haut","femme","pdf"], prix:"pdf", url:"https://www.tissus.net", emoji:"👙" },
+  { id:10, titre:"Robe de soirée dos nu", source:"Burda Style", tailles:"T34–44", categorie:"robe", tags:["robe","femme"], prix:"payant", url:"https://www.burdastyle.fr", emoji:"👗" },
+  { id:11, titre:"Pantalon chino homme", source:"Deer & Doe", tailles:"T38–52", categorie:"pantalon", tags:["pantalon","homme"], prix:"gratuit", url:"https://www.deer-and-doe.fr", emoji:"👖" },
+  { id:12, titre:"Pull enfant tricot simulé", source:"La Maison Victor", tailles:"4–12 ans", categorie:"haut", tags:["haut","enfant"], prix:"gratuit", url:"https://www.maisonvictor.com", emoji:"👕" },
+  { id:13, titre:"Robe nuisette satinée", source:"Makerist", tailles:"T36–46", categorie:"robe", tags:["robe","femme","pdf"], prix:"pdf", url:"https://www.makerist.fr", emoji:"👗" },
+  { id:14, titre:"Short cargo homme", source:"Tissus.net", tailles:"T40–54", categorie:"pantalon", tags:["pantalon","homme"], prix:"gratuit", url:"https://www.tissus.net", emoji:"🩳" },
+  { id:15, titre:"Blouse à volants Liberty", source:"Mondial Tissu", tailles:"T36–48", categorie:"haut", tags:["haut","femme"], prix:"gratuit", url:"https://www.mondtissu.com", emoji:"👚" },
+  { id:16, titre:"Veste en jean patchwork", source:"Burda Style", tailles:"T38–50", categorie:"veste", tags:["veste","femme"], prix:"payant", url:"https://www.burdastyle.fr", emoji:"🧥" },
+  { id:17, titre:"Robe chasuble enfant 6–12 ans", source:"Deer & Doe", tailles:"6–12 ans", categorie:"robe", tags:["robe","enfant"], prix:"gratuit", url:"https://www.deer-and-doe.fr", emoji:"👗" },
+  { id:18, titre:"Pantalon de pyjama unisexe", source:"Couture et Cie", tailles:"XS–3XL", categorie:"pantalon", tags:["pantalon","femme","homme","pdf"], prix:"pdf", url:"https://www.coutureetcie.com", emoji:"👖" },
+  { id:19, titre:"Cardigan long femme", source:"La Maison Victor", tailles:"T36–46", categorie:"veste", tags:["veste","femme"], prix:"payant", url:"https://www.maisonvictor.com", emoji:"🧥" },
+  { id:20, titre:"T-shirt boxy oversize", source:"Makerist", tailles:"XS–XXL", categorie:"haut", tags:["haut","femme","homme"], prix:"gratuit", url:"https://www.makerist.fr", emoji:"👕" },
+  { id:21, titre:"Robe midi manche longue", source:"Tissus.net", tailles:"T34–48", categorie:"robe", tags:["robe","femme","pdf"], prix:"pdf", url:"https://www.tissus.net", emoji:"👗" },
+  { id:22, titre:"Parka imperméable homme", source:"Burda Style", tailles:"T44–58", categorie:"veste", tags:["veste","homme"], prix:"payant", url:"https://www.burdastyle.fr", emoji:"🧥" },
+  { id:23, titre:"Barboteuse bébé 0–24 mois", source:"Mondial Tissu", tailles:"0–24 mois", categorie:"haut", tags:["haut","enfant"], prix:"gratuit", url:"https://www.mondtissu.com", emoji:"👶" },
+
+  { id:24, titre:"Yukata femme (kimono d'été)", source:"NHK Japan Craft", tailles:"Universel", categorie:"kimono", tags:["kimono","japonais","robe","femme"], prix:"gratuit", url:"https://www.nhk.or.jp/seikatsu/nuinui/", emoji:"👘", badge:"🇯🇵" },
+  { id:25, titre:"Kimono traditionnel adulte (furisode)", source:"So-Sew Patterns", tailles:"XS–XL", categorie:"kimono", tags:["kimono","japonais","robe","femme"], prix:"pdf", url:"https://so-sew-easy.com/free-kimono-sewing-pattern/", emoji:"👘", badge:"🇯🇵" },
+  { id:26, titre:"Haori – veste courte japonaise", source:"Patterned", tailles:"T36–48", categorie:"veste", tags:["veste","kimono","japonais","femme","homme"], prix:"gratuit", url:"https://patterned.net/pattern/haori-jacket/", emoji:"🥼", badge:"🇯🇵" },
+  { id:27, titre:"Hakama – pantalon traditionnel", source:"Cosplay.com Patterns", tailles:"XS–XXL", categorie:"pantalon", tags:["pantalon","japonais","kimono","femme","homme"], prix:"gratuit", url:"https://www.cosplay.com/patterns/hakama", emoji:"👘", badge:"🇯🇵" },
+  { id:28, titre:"Jinbei – tenue estivale homme", source:"So-Sew Patterns", tailles:"S–XXL", categorie:"haut", tags:["haut","japonais","homme"], prix:"gratuit", url:"https://so-sew-easy.com/jinbei-sewing-pattern/", emoji:"🩱", badge:"🇯🇵" },
+  { id:29, titre:"Obi – ceinture de kimono large", source:"NHK Japan Craft", tailles:"Universel", categorie:"accessoire", tags:["japonais","kimono","accessoire"], prix:"gratuit", url:"https://www.nhk.or.jp/seikatsu/nuinui/", emoji:"🎀", badge:"🇯🇵" },
+  { id:30, titre:"Yukata enfant (fille 4–12 ans)", source:"Atsushi Nakashima", tailles:"4–12 ans", categorie:"kimono", tags:["kimono","japonais","robe","enfant"], prix:"pdf", url:"https://www.nakashima-sewing.com/yukata-child/", emoji:"👘", badge:"🇯🇵" },
+  { id:31, titre:"Kimono homme (nagagi)", source:"Japanisches Schnittmuster", tailles:"S–3XL", categorie:"kimono", tags:["kimono","japonais","homme"], prix:"payant", url:"https://www.japanisches-schnittmuster.de", emoji:"👘", badge:"🇯🇵" },
+  { id:32, titre:"Noragi – veste de travail japonaise", source:"Patterned", tailles:"XS–XL", categorie:"veste", tags:["veste","japonais","femme","homme"], prix:"gratuit", url:"https://patterned.net/pattern/noragi/", emoji:"🥼", badge:"🇯🇵" },
+  { id:33, titre:"Samue – tenue moine / artisan", source:"So-Sew Patterns", tailles:"S–XXL", categorie:"haut", tags:["haut","japonais","homme"], prix:"gratuit", url:"https://so-sew-easy.com/samue-sewing-pattern/", emoji:"👕", badge:"🇯🇵" },
+  { id:34, titre:"Mofuku – kimono de cérémonie", source:"Japanisches Schnittmuster", tailles:"T36–46", categorie:"kimono", tags:["kimono","japonais","femme"], prix:"payant", url:"https://www.japanisches-schnittmuster.de", emoji:"👘", badge:"🇯🇵" },
+  { id:35, titre:"Happi coat – veste de festival", source:"Cosplay.com Patterns", tailles:"XS–3XL", categorie:"veste", tags:["veste","japonais","femme","homme"], prix:"gratuit", url:"https://www.cosplay.com/patterns/happi-coat", emoji:"🎌", badge:"🇯🇵" },
+  { id:36, titre:"Kimono croisé style moderne", source:"Couture et Cie", tailles:"T36–50", categorie:"kimono", tags:["kimono","japonais","veste","femme","pdf"], prix:"pdf", url:"https://www.coutureetcie.com", emoji:"👘" },
+  { id:37, titre:"Kappōgi – tablier cuisine japonais", source:"NHK Japan Craft", tailles:"Universel", categorie:"haut", tags:["haut","japonais"], prix:"gratuit", url:"https://www.nhk.or.jp/seikatsu/nuinui/", emoji:"🍱", badge:"🇯🇵" },
+  { id:38, titre:"Tenugui – foulard / tissu de tête", source:"Patterned", tailles:"Universel", categorie:"accessoire", tags:["japonais","accessoire"], prix:"gratuit", url:"https://patterned.net/pattern/tenugui/", emoji:"🧣", badge:"🇯🇵" },
+  { id:39, titre:"Kosode – kimono simplifié XVIe s.", source:"Atsushi Nakashima", tailles:"T36–48", categorie:"kimono", tags:["kimono","japonais","femme","homme"], prix:"pdf", url:"https://www.nakashima-sewing.com/kosode/", emoji:"👘", badge:"🇯🇵" },
+  { id:40, titre:"Dougi – veste d'arts martiaux", source:"Cosplay.com Patterns", tailles:"XS–3XL", categorie:"veste", tags:["veste","japonais","femme","homme"], prix:"gratuit", url:"https://www.cosplay.com/patterns/dougi", emoji:"🥋", badge:"🇯🇵" },
+  { id:41, titre:"Furisode – kimono manches longues", source:"Japanisches Schnittmuster", tailles:"T34–44", categorie:"kimono", tags:["kimono","japonais","femme"], prix:"payant", url:"https://www.japanisches-schnittmuster.de", emoji:"👘", badge:"🇯🇵" },
+  { id:42, titre:"Hanten – veste matelassée hiver", source:"So-Sew Patterns", tailles:"S–XL", categorie:"veste", tags:["veste","japonais","femme","homme"], prix:"pdf", url:"https://so-sew-easy.com/hanten-jacket-sewing-pattern/", emoji:"🧥", badge:"🇯🇵" },
+  { id:43, titre:"Monpe – pantalon bouffant femme", source:"Patterned", tailles:"XS–XXL", categorie:"pantalon", tags:["pantalon","japonais","femme"], prix:"gratuit", url:"https://patterned.net/pattern/monpe/", emoji:"👖", badge:"🇯🇵" },
+  { id:44, titre:"Kimono enfant (shichi-go-san)", source:"NHK Japan Craft", tailles:"3–7 ans", categorie:"kimono", tags:["kimono","japonais","enfant"], prix:"gratuit", url:"https://www.nhk.or.jp/seikatsu/nuinui/", emoji:"👘", badge:"🇯🇵" },
+];
+
+let favoris = JSON.parse(localStorage.getItem('patronsearch_fav') || '[]');
+let activeFilter = 'tout';
+let searchQuery = '';
+let activeTab = 'search';
+
+function badgeClass(prix) {
+  if (prix === 'gratuit') return 'badge-green';
+  if (prix === 'payant') return 'badge-amber';
+  if (prix === 'pdf') return 'badge-blue';
+  return 'badge-purple';
+}
+function badgeLabel(prix) {
+  if (prix === 'gratuit') return 'Gratuit';
+  if (prix === 'payant') return 'Payant';
+  if (prix === 'pdf') return 'PDF';
+  return prix;
+}
+
+function getFiltered() {
+  return PATRONS.filter(p => {
+    const q = searchQuery.toLowerCase();
+    const matchSearch = !q || p.titre.toLowerCase().includes(q) || p.source.toLowerCase().includes(q) || p.tags.some(t => t.includes(q));
+    let matchFilter = true;
+    if (activeFilter !== 'tout') {
+      if (activeFilter === 'gratuit') matchFilter = p.prix === 'gratuit';
+      else if (activeFilter === 'pdf') matchFilter = p.prix === 'pdf';
+      else if (activeFilter === 'kimono') matchFilter = p.tags.includes('kimono') || p.categorie === 'kimono';
+      else if (activeFilter === 'japonais') matchFilter = p.tags.includes('japonais');
+      else matchFilter = p.tags.includes(activeFilter);
+    }
+    return matchSearch && matchFilter;
+  });
+}
+
+function render() {
+  const filtered = getFiltered();
+  const resultsEl = document.getElementById('results');
+  const emptyEl = document.getElementById('empty');
+  const header = document.getElementById('results-header');
+  header.textContent = filtered.length + ' patron' + (filtered.length > 1 ? 's' : '') + ' trouvé' + (filtered.length > 1 ? 's' : '');
+  if (filtered.length === 0) {
+    resultsEl.innerHTML = '';
+    resultsEl.style.display = 'none';
+    emptyEl.style.display = 'flex';
+  } else {
+    emptyEl.style.display = 'none';
+    resultsEl.style.display = 'block';
+    resultsEl.innerHTML = filtered.map(p => {
+      const isFav = favoris.includes(p.id);
+      const jpBadge = p.badge === '🇯🇵' ? `<span style="font-size:13px;margin-left:4px;">🇯🇵</span>` : '';
+      return `<div class="result-card" onclick="openPatron(${p.id})">
+        <div class="thumb" style="font-size:24px;">${p.emoji}</div>
+        <div class="card-info">
+          <div class="card-title">${p.titre}${jpBadge}</div>
+          <div class="card-meta">${p.source} · ${p.tailles}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+          <span class="badge ${badgeClass(p.prix)}">${badgeLabel(p.prix)}</span>
+          <button onclick="event.stopPropagation(); toggleFav(${p.id})" style="background:none; border:none; cursor:pointer; padding:2px; color:${isFav ? '#e24b4a' : 'var(--text3)'}; font-size:18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderFavs() {
+  const list = document.getElementById('fav-list');
+  const favPatrons = PATRONS.filter(p => favoris.includes(p.id));
+  if (favPatrons.length === 0) {
+    list.innerHTML = '<p class="empty-panel">Aucun favori pour l\'instant.<br/>Appuyez sur ♡ pour en ajouter.</p>';
+  } else {
+    list.innerHTML = favPatrons.map(p => `
+      <div class="result-card" onclick="openPatron(${p.id})">
+        <div class="thumb">${p.emoji}</div>
+        <div class="card-info">
+          <div class="card-title">${p.titre}</div>
+          <div class="card-meta">${p.source} · ${p.tailles}</div>
+        </div>
+        <span class="badge ${badgeClass(p.prix)}">${badgeLabel(p.prix)}</span>
+      </div>`).join('');
+  }
+}
+
+function openPatron(id) {
+  const p = PATRONS.find(x => x.id === id);
+  if (p) window.open(p.url, '_blank');
+}
+
+function toggleFav(id) {
+  const idx = favoris.indexOf(id);
+  if (idx === -1) {
+    favoris.push(id);
+    showToast('Ajouté aux favoris');
+  } else {
+    favoris.splice(idx, 1);
+    showToast('Retiré des favoris');
+  }
+  localStorage.setItem('patronsearch_fav', JSON.stringify(favoris));
+  render();
+  if (activeTab === 'favoris') renderFavs();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  const mc = document.getElementById('main-content');
+  const pf = document.getElementById('panel-favoris');
+  const pp = document.getElementById('panel-profil');
+  const rh = document.getElementById('results-header');
+  const header = document.getElementById('header');
+  const filters = document.getElementById('filters');
+  mc.style.display = tab === 'search' ? 'flex' : 'none';
+  rh.style.display = tab === 'search' ? 'block' : 'none';
+  filters.style.display = tab === 'search' ? 'flex' : 'none';
+  pf.style.display = tab === 'favoris' ? 'block' : 'none';
+  pp.style.display = tab === 'profil' ? 'block' : 'none';
+  if (tab === 'favoris') renderFavs();
+}
+
+document.querySelectorAll('.tab').forEach(el => {
+  el.addEventListener('click', () => switchTab(el.dataset.tab));
+});
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    activeFilter = chip.dataset.filter;
+    render();
+  });
+});
+
+const searchInput = document.getElementById('search-input');
+const clearBtn = document.getElementById('clear-btn');
+
+searchInput.addEventListener('input', () => {
+  searchQuery = searchInput.value;
+  clearBtn.style.display = searchQuery ? 'block' : 'none';
+  render();
+});
+
+clearBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  searchQuery = '';
+  clearBtn.style.display = 'none';
+  render();
+});
+
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) {
+  document.getElementById('install-banner').style.display = 'flex';
+}
+
+render();
+</script>
+</body>
+</html>
